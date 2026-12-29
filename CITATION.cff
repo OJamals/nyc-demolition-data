@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+type: dataset
+title: "New York City full demolition filings and first permits by borough"
+message: "Please include the period and retrieval date for the table you use. Cite the dated edition for monthly counts and a commit permalink for a weekly snapshot."
+authors:
+  - name: "Land More Work"
+    website: "https://landmorework.com/"
+url: "https://landmorework.com/nyc-demolition-statistics"
+repository: "https://github.com/OJamals/nyc-demolition-data"
+abstract: "Monthly initial full demolition filings for all NYC DOB NOW applicant types, with separate weekly summaries and first permit timing for identifiable general contractor businesses."
+keywords:
+  - New York City
+  - demolition
+  - NYC Open Data
+  - building permits
+  - land use

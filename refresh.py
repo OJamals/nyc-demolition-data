@@ -1,5 +1,6 @@
 """Refresh aggregate tables from Land More Work with the standard library."""
 import csv
+import io
 import json
 import math
 import re
@@ -76,11 +77,59 @@ def tables(d):
     return {'boroughs.csv': borough, 'weeks.csv': weekly, 'first-permit.csv': permits}
 
 
+STAT = 'https://landmorework.com/nyc-demolition-statistics'
+
+
+def monthly(body):
+    items = list(csv.reader(io.StringIO(body)))
+    header = 'month,bronx,brooklyn,manhattan,queens,staten_island,nyc,as_of,report'.split(',')
+    require(len(items) == 25 and items[0] == header)
+    edition = items[-1][0]
+    end = calendar(edition+'-01')
+    stamp = calendar(items[-1][-2])
+    require(30 <= (stamp-end).days < 180)
+    link = STAT+'?edition='+edition
+    rows = [header]
+    for i, row in enumerate(items[1:]):
+        require(len(row) == len(header))
+        month = calendar(row[0]+'-01')
+        require((end.year-month.year)*12 + end.month-month.month == 23-i)
+        require(row[-2:] == [stamp.isoformat(),link])
+        require(all(re.fullmatch('[0-9]{1,5}', n) for n in row[1:7]))
+        nums = [int(n) for n in row[1:7]]
+        require(sum(nums[:5]) == nums[5] and nums[5] > 0)
+        rows.append([month.strftime('%Y-%m'), *nums, stamp, link])
+    current = ROOT/'monthly.csv'
+    if current.exists():
+        previous = list(csv.reader(current.read_text().splitlines()))
+        require(previous[-1][0] < edition or previous == items)
+    name = end.strftime('%B %Y')
+    total, prior = rows[-1][6], rows[-13][6]
+    low = sum(r[6] for r in rows[1:13])
+    high = sum(r[6] for r in rows[13:])
+    line = (f'The [{name} edition]({link}) counted {total:,} initial full demolition filings across NYC, '
+            f'compared with {prior:,} in the same month a year earlier. The latest 12 months had {high:,} '
+            f'filings, compared with {low:,} in the preceding 12 months. An application alone cannot establish that work began.')
+    return rows, line
+
+
+def publication(result):
+    req = Request(STAT+'.csv', headers={'User-Agent':'LandMoreWork-Data/1.0 (+https://landmorework.com/nyc-demolition-statistics)'})
+    with urlopen(req, timeout=25) as response:
+        require(response.url == STAT+'.csv' and response.headers.get_content_type() == 'text/csv')
+        result['monthly.csv'], line = monthly(response.read(16000).decode('utf-8'))
+    text, matches = re.subn(r'<!--edition-->.*?<!--/edition-->', '<!--edition-->\n'+line+'\n<!--/edition-->',
+                            (ROOT/'README.md').read_text(), flags=re.S)
+    require(matches == 1)
+    return text
+
+
 def main():
     request = Request(SOURCE, headers={'User-Agent': 'LandMoreWork-Data/1.0 (+https://landmorework.com/nyc-demolition-report)'})
     with urlopen(request, timeout=25) as response:
         require(response.url == SOURCE and response.headers.get_content_type() == 'application/json')
         result = tables(json.loads(response.read(65000)))
+    text = publication(result)
     current = ROOT / 'boroughs.csv'
     if current.exists():
         with current.open(encoding='utf-8') as f:
@@ -89,6 +138,7 @@ def main():
         with (ROOT / filename).open('w', encoding='utf-8', newline='') as f:
             csv.writer(f, lineterminator='\n').writerows(records)
         print(filename, len(records)-1, 'aggregate rows')
+    (ROOT/'README.md').write_text(text, encoding='utf-8')
 
 
 if __name__ == '__main__':
