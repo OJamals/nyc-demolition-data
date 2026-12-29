@@ -1,0 +1,6 @@
+period_start,period_end,source_updated,borough,filings,approvals,previous_filings,previous_approvals,awaiting_permit,approved_awaiting_permit,business_names
+2026-12-01,2026-12-28,2026-12-28,Brooklyn,2,13,10,3,14,13,12
+2026-12-01,2026-12-28,2026-12-28,Queens,8,7,6,1,13,7,9
+2026-12-01,2026-12-28,2026-12-28,Bronx,4,10,9,24,14,10,9
+2026-12-01,2026-12-28,2026-12-28,Manhattan,0,0,0,0,0,0,0
+2026-12-01,2026-12-28,2026-12-28,Staten Island,9,16,10,14,18,12,6
